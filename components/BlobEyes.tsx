@@ -33,7 +33,6 @@ const META: Record<EyeId, { d: string; w: number; h: number }> = {
 export type EyeId = 1 | 2 | 3;
 
 export interface BlobEyesProps {
-  size?: number;
   centreX: number;
   centreY: number;
 
@@ -49,9 +48,6 @@ export interface BlobEyesProps {
   leftRotationDeg: number;
   rightRotationDeg: number;
 
-  viewBoxScale?: number;
-
-  // How much to scale the individual eye svgs
   baseEyeScaleMultiplier?: number;
 }
 
@@ -96,7 +92,6 @@ function EyeShape({
 }
 
 export const BlobEyes: React.FC<BlobEyesProps> = ({
-  size = 120,
   centreX,
   centreY,
   leftType,
@@ -107,44 +102,33 @@ export const BlobEyes: React.FC<BlobEyesProps> = ({
   rightScale,
   leftRotationDeg,
   rightRotationDeg,
-  viewBoxScale = 1.5,
   baseEyeScaleMultiplier = 1.5,
 }) => {
   const halfSep = separation / 2;
 
-  const translate = (size * (viewBoxScale - 1)) / 2;
-
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox={`0 0 ${size * viewBoxScale} ${size * viewBoxScale}`}
-    >
-      <g transform={`translate(${translate}, ${translate})`}>
-        <g transform={`translate(${centreX} ${centreY}) rotate(${groupRotationDeg})`}>
-          {/* Left */}
-          <EyeShape
-            type={leftType}
-            x={-halfSep}
-            y={0}
-            scale={leftScale}
-            rotationDeg={leftRotationDeg}
-            mirrored={false}
-            baseEyeScaleMultiplier={baseEyeScaleMultiplier}
-          />
+    <g transform={`translate(${centreX} ${centreY}) rotate(${groupRotationDeg})`}>
+      {/* LEFT EYE */}
+      <EyeShape
+        type={leftType}
+        x={-halfSep}
+        y={0}
+        scale={leftScale}
+        rotationDeg={leftRotationDeg}
+        mirrored={false}
+        baseEyeScaleMultiplier={baseEyeScaleMultiplier}
+      />
 
-          {/* Right */}
-          <EyeShape
-            type={rightType}
-            x={halfSep}
-            y={0}
-            scale={rightScale}
-            rotationDeg={rightRotationDeg}
-            mirrored={true}
-            baseEyeScaleMultiplier={baseEyeScaleMultiplier}
-          />
-        </g>
-      </g>
-    </svg>
+      {/* RIGHT EYE */}
+      <EyeShape
+        type={rightType}
+        x={halfSep}
+        y={0}
+        scale={rightScale}
+        rotationDeg={rightRotationDeg}
+        mirrored={true}
+        baseEyeScaleMultiplier={baseEyeScaleMultiplier}
+      />
+    </g>
   );
 };

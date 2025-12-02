@@ -15,7 +15,7 @@ import { createRng, isPointInPolygon, minDistanceToPolygonEdges } from "@/lib/ut
 
 // How much to scale the SVG viewBox to provide padding around the blob
 // This accomodates for stretching and expansion of the blob shape
-const viewBoxScale = 1.5;
+const viewBoxScale = 1.2;
 
 // The blob's stroke width
 const strokeWidth = 8;
@@ -230,8 +230,14 @@ function stretchGeometry(
 }
 
 export interface BlobCharacterProps {
-  size?: number;
   seed?: number | string;
+
+  // SVG display dimensions
+  width?: number;
+  height?: number;
+
+  // Virtual size of the blob canvas
+  size?: number;
 
   // Optional eye configuration
 
@@ -262,6 +268,8 @@ export interface BlobCharacterProps {
 }
 
 export function BlobCharacter({
+  width = 100,
+  height = 100,
   size = 120,
   seed,
   eyePairs,
@@ -429,19 +437,20 @@ export function BlobCharacter({
     eyeShiftMaxFactor,
   ]);
 
+  const translate = (size * (viewBoxScale - 1)) / 2;
+
   return (
-    <div style={{ position: "relative", width: size, height: size }}>
-      <div style={{ position: "absolute", inset: 0 }}>
-        <BlobBackground size={size} path={backgroundPath} viewBoxScale={viewBoxScale} fill={randomColor} />
-      </div>
-
-      <div style={{ position: "absolute", inset: 0 }}>
-        <BlobFace size={size} path={facePath} strokeWidth={strokeWidth} viewBoxScale={viewBoxScale} />
-      </div>
-
-      <div style={{ position: "absolute", inset: 0 }}>
+    <svg
+      width={width}
+      height={height}
+      viewBox={`0 0 ${size * viewBoxScale} ${size * viewBoxScale}`}
+      // Bounding box for debugging
+      // className="bg-neutral-600"
+    >
+      <g transform={`translate(${translate}, ${translate})`}>
+        <BlobBackground path={backgroundPath} fill={randomColor} />
+        <BlobFace path={facePath} strokeWidth={strokeWidth} />
         <BlobEyes
-          size={size}
           centreX={eyesConfig.centreX}
           centreY={eyesConfig.centreY}
           leftType={eyesConfig.leftType}
@@ -452,10 +461,9 @@ export function BlobCharacter({
           rightScale={eyesConfig.rightScale}
           leftRotationDeg={eyesConfig.leftRotationDeg}
           rightRotationDeg={eyesConfig.rightRotationDeg}
-          viewBoxScale={viewBoxScale}
           baseEyeScaleMultiplier={baseEyeScaleMultiplier}
         />
-      </div>
-    </div>
+      </g>
+    </svg>
   );
 };
