@@ -1,46 +1,16 @@
-import React, { useMemo } from "react";
-import { BlobOptions, generateBlobPath, createRng } from "@/lib/blob";
+import React from "react";
 
 export const BlobFace: React.FC<{
   size?: number;
-  seed?: number | string;
-}> = ({ size = 120, seed }) => {
-  const strokeWidth = 8;
-  const radius = (size - strokeWidth * 2) / 2;
-
-  const path = useMemo(() => {
-    const rand = createRng(seed);
-    const generateStar = rand() < 0.2;
-
-    const config: BlobOptions = {
-      radius,
-      centreX: size / 2,
-      centreY: size / 2,
-      irregularity: 0.1,
-      angleNoise: 0.1,
-      tension: 1,
-      gap: rand() > 0.5,
-      seed,
-    }
-
-    if (generateStar) {
-      config['starPoints'] = 4 + Math.floor(rand() * 3);
-      config['starInset'] = 0.2 + rand() * 0.2;
-      config['gapSize'] = rand() * 0.5 + 0.3;
-    } else {
-      config['points'] = 3 + Math.floor(rand() * 3);
-      config['gapSize'] = rand() * 0.15 + 0.15;
-    }
-
-    return generateBlobPath(config);
-  }, [radius, size, seed]);
+  path: string;
+  strokeWidth?: number;
+  viewBoxScale?: number;
+}> = ({ size = 120, path, strokeWidth = 8, viewBoxScale = 1.5 }) => {
+  const translate = size * (viewBoxScale - 1) / 2;
 
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox={`0 0 ${size} ${size}`}
-    >
+    <svg width={size} height={size} viewBox={`0 0 ${size * viewBoxScale} ${size * viewBoxScale}`}>
+      <g transform={`translate(${translate}, ${translate})`}>
       <path
         d={path}
         fill="none"
@@ -49,6 +19,7 @@ export const BlobFace: React.FC<{
         strokeLinecap="round"
         strokeLinejoin="round"
       />
+      </g>
     </svg>
   );
 };

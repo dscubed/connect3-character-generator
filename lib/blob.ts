@@ -1,3 +1,5 @@
+import { createRng } from './utils';
+
 type Point = { x: number; y: number };
 
 type CubicSeg = {
@@ -23,15 +25,90 @@ export interface BlobOptions {
   starPoints?: number;     // number of star tips (4, 5, 6…)
   starInset?: number;      // 0..1 how much to push inner points inwards
 
-  // NEW: seed for deterministic output
   seed?: number | string;
 }
 
+export interface BlobBackgroundOptions {
+  // factor to scale the shape outwards from centre
+  // 0.1 => about 10% bigger
+  expansion?: number;
+  // extra randomness per point (0..1)
+  wobble?: number;
+}
+
+/* ---------- public API ---------- */
+
 /**
- * Generate an SVG path "d" string for a blob / star-blob with an optional gap.
- * If `seed` is provided, output is deterministic.
+ * Foreground path (face outline), same behaviour as before.
  */
 export function generateBlobPath(opts: BlobOptions): string {
+  const { gap = true, gapSize = 0.3 } = opts;
+  const geom = generateBlobGeometry(opts);
+
+  if (!gap) {
+    return buildClosedPath(geom.segments);
+  }
+
+  return buildPathWithFractionalGap(
+    geom.segments,
+    gapSize,
+    geom.rand
+  );
+}
+
+/**
+ * Background path: similar to the blob but slightly expanded / mismatched.
+ * Always closed and gapless.
+ */
+export function generateBlobBackgroundPath(
+  opts: BlobOptions,
+  bg: BlobBackgroundOptions = {}
+): string {
+  const {
+    expansion = 0.12,  // about 12% larger
+    wobble = 0.05,     // small per point jitter
+  } = bg;
+
+  const geom = generateBlobGeometry(opts);
+  const { centreX, centreY } = geom;
+
+  const expandedPoints: Point[] = geom.points.map(p => {
+    const dx = p.x - centreX;
+    const dy = p.y - centreY;
+    const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+    const nx = dx / dist;
+    const ny = dy / dist;
+
+    // deterministic wobble based on the same RNG but separate from face
+    const jitter = (geom.rand() * 2 - 1) * wobble;
+    const scale = 1 + expansion + jitter;
+
+    return {
+      x: centreX + dx * scale,
+      y: centreY + dy * scale,
+    };
+  });
+
+  const segs = catmullRomToCubicSegments(
+    expandedPoints,
+    geom.tension
+  );
+
+  return buildClosedPath(segs);
+}
+
+/* ---------- core geometry (reused by both) ---------- */
+
+interface BlobGeometry {
+  centreX: number;
+  centreY: number;
+  tension: number;
+  points: Point[];
+  segments: CubicSeg[];
+  rand: () => number; // seeded RNG, advanced to end of point generation
+}
+
+function generateBlobGeometry(opts: BlobOptions): BlobGeometry {
   const {
     radius,
     centreX = 0,
@@ -40,8 +117,6 @@ export function generateBlobPath(opts: BlobOptions): string {
     irregularity = 0.25,
     angleNoise = 0.2,
     tension = 0.9,
-    gap = true,
-    gapSize = 0.3,
     starPoints,
     starInset = 0,
     seed,
@@ -49,13 +124,11 @@ export function generateBlobPath(opts: BlobOptions): string {
 
   const rand = createRng(seed);
 
-  // ----- 1. Layout points around circle (normal or star) -----
-
   const hasStar = starInset > 0 && (starPoints ?? points) >= 2;
-  const tipCount = starPoints ?? points;       // how many spikes if star
-  const basePointCount = hasStar ? tipCount * 2 : points; // outer+inner
+  const tipCount = starPoints ?? points;
+  const basePointCount = hasStar ? tipCount * 2 : points;
   if (basePointCount < 3) {
-    throw new Error("points/starPoints must give at least 3 vertices");
+    throw new Error('points/starPoints must give at least 3 vertices');
   }
 
   const pts: Point[] = [];
@@ -71,16 +144,12 @@ export function generateBlobPath(opts: BlobOptions): string {
       (rand() * 2 - 1) * angleNoise;
 
     let baseR = radius;
-
     if (hasStar) {
-      const outer = i % 2 === 0; // even indices = spike tips
+      const outer = i % 2 === 0;
       baseR = outer ? radius : innerRadius;
     }
 
-    const r =
-      baseR *
-      (rand() * 2 - 1) * irregularity +
-      baseR;
+    const r = baseR * (1 + (rand() * 2 - 1) * irregularity);
 
     pts.push({
       x: centreX + r * Math.cos(angle),
@@ -88,51 +157,19 @@ export function generateBlobPath(opts: BlobOptions): string {
     });
   }
 
-  // ----- 2. Convert closed Catmull-Rom spline to cubic segments -----
-
   const segs = catmullRomToCubicSegments(pts, tension);
 
-  if (!gap) {
-    return buildClosedPath(segs);
-  }
-
-  // ----- 3. Remove a fractional bit of ONE segment to create the gap -----
-
-  return buildPathWithFractionalGap(segs, gapSize, rand);
-}
-
-/* ---------- RNG helpers ---------- */
-
-// Simple Mulberry32 PRNG with a string/number seed.
-export function createRng(seed?: number | string): () => number {
-  if (seed === undefined) {
-    return () => Math.random();
-  }
-
-  let s = hashSeed(seed);
-
-  return function mulberry32(): number {
-    s |= 0;
-    s = (s + 0x6D2B79F5) | 0;
-    let t = Math.imul(s ^ (s >>> 15), 1 | s);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  return {
+    centreX,
+    centreY,
+    tension,
+    points: pts,
+    segments: segs,
+    rand,
   };
 }
 
-function hashSeed(seed: number | string): number {
-  if (typeof seed === "number") {
-    return seed | 0;
-  }
-  let h = 2166136261 >>> 0;
-  for (let i = 0; i < seed.length; i++) {
-    h ^= seed.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h | 0;
-}
-
-/* ---------- geometry helpers (same as before, but seeded where needed) ---------- */
+/* ---------- spline + path helpers (same as before) ---------- */
 
 function catmullRomToCubicSegments(points: Point[], tension: number): CubicSeg[] {
   const n = points.length;
@@ -165,7 +202,7 @@ function catmullRomToCubicSegments(points: Point[], tension: number): CubicSeg[]
 }
 
 function buildClosedPath(segs: CubicSeg[]): string {
-  if (segs.length === 0) return "";
+  if (segs.length === 0) return '';
   const first = segs[0].p0;
   const parts: string[] = [];
   parts.push(`M ${first.x.toFixed(2)} ${first.y.toFixed(2)}`);
@@ -176,8 +213,8 @@ function buildClosedPath(segs: CubicSeg[]): string {
         `${s.p3.x.toFixed(2)} ${s.p3.y.toFixed(2)}`
     );
   }
-  parts.push("Z");
-  return parts.join(" ");
+  parts.push('Z');
+  return parts.join(' ');
 }
 
 function buildPathWithFractionalGap(
@@ -186,14 +223,14 @@ function buildPathWithFractionalGap(
   rand: () => number
 ): string {
   const m = segs.length;
-  if (m === 0) return "";
+  if (m === 0) return '';
 
   const clampedGap = Math.max(0.02, Math.min(gapSize, 0.8));
 
   const gapIndex = Math.floor(rand() * m);
   const seg = segs[gapIndex];
 
-  const mid = 0.3 + rand() * 0.4; // t in 0.3..0.7
+  const mid = 0.3 + rand() * 0.4;
   const half = clampedGap / 2;
   let t1 = Math.max(0, mid - half);
   let t2 = Math.min(1, mid + half);
@@ -228,7 +265,7 @@ function buildPathWithFractionalGap(
     );
   }
 
-  return parts.join(" ");
+  return parts.join(' ');
 }
 
 function splitCubic(seg: CubicSeg, t: number): [CubicSeg, CubicSeg] {
@@ -246,7 +283,7 @@ function splitCubic(seg: CubicSeg, t: number): [CubicSeg, CubicSeg] {
   const p012 = lerp(p01, p12, t);
   const p123 = lerp(p12, p23, t);
 
-  const p0123 = lerp(p012, p123, t); // split point
+  const p0123 = lerp(p012, p123, t);
 
   const left: CubicSeg = {
     p0,
