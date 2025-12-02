@@ -23,6 +23,26 @@ const strokeWidth = 8;
 // How much to scale the eyes so the stroke width matches the blob's stroke width
 const baseEyeScaleMultiplier = 1.5;
 
+// Background colors
+// const backgroundColors = [
+//   "#D9D0FB",
+//   "#D8FCE2",
+//   "#FAF7D4",
+//   "#D8F4FB",
+//   "#F9DFD2",
+//   "#F7D2E0"
+// ];
+
+// Darker alternatives
+const backgroundColors = [
+  "#DCD1FF",
+  "#B2FFCD",
+  "#FFF4A1",
+  "#ACF1FF",
+  "#FFCDB7",
+  "#FFB4CF"
+]
+
 /**
  * Check if both eyes (given anchor point and separation) are inside the polygon
  * @param poly Points defining the polygon
@@ -256,7 +276,7 @@ export function BlobCharacter({
 }: BlobCharacterProps) {
   const radius = (size - strokeWidth * 2) / 2;
 
-  const { facePath, backgroundPath, eyesConfig } = useMemo(() => {
+  const { facePath, backgroundPath, eyesConfig, randomColor } = useMemo(() => {
     // eslint-disable-next-line react-hooks/purity
     const shapeSeed = seed ?? Math.floor(Math.random() * 1e9);
     const rand = createRng(shapeSeed);
@@ -391,7 +411,9 @@ export function BlobCharacter({
       rightRotationDeg,
     };
 
-    return { facePath, backgroundPath, eyesConfig };
+    const randomColor = backgroundColors[Math.floor(rand() * backgroundColors.length)];
+
+    return { facePath, backgroundPath, eyesConfig, randomColor };
   }, [
     radius,
     size,
@@ -410,7 +432,7 @@ export function BlobCharacter({
   return (
     <div style={{ position: "relative", width: size, height: size }}>
       <div style={{ position: "absolute", inset: 0 }}>
-        <BlobBackground size={size} path={backgroundPath} viewBoxScale={viewBoxScale} />
+        <BlobBackground size={size} path={backgroundPath} viewBoxScale={viewBoxScale} fill={randomColor} />
       </div>
 
       <div style={{ position: "absolute", inset: 0 }}>
