@@ -1,7 +1,7 @@
 "use client";
 
 import { BlobCharacter } from "@/components/BlobCharacter";
-import { useRef } from "react";
+import { useRef, Suspense } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 
 const itemSize = 64;
@@ -10,7 +10,7 @@ const padding = 32;
 const cols = 20;
 const count = 300;
 
-export default function Home() {
+function BlobGrid() {
   const svgRef = useRef<SVGSVGElement>(null);
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -98,5 +98,13 @@ export default function Home() {
         </svg>
       </div>
     </main>
+  );
+}
+
+export default function Home() {
+  return (
+    <Suspense fallback={<></>}>
+      <BlobGrid />
+    </Suspense>
   );
 }
