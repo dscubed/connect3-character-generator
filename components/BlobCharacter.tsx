@@ -278,11 +278,11 @@ export function BlobCharacter({
     if (generateStar) {
       baseConfig.starPoints = 4 + Math.floor(rand() * 2);
       baseConfig.starInset = 0.2 + rand() * 0.2;
-      baseConfig.gapSize = rand() * 0.4 + 0.2;
+      baseConfig.gapSize = rand() * 0.2 + 0.5;
       baseConfig.tension = 1.2;
     } else {
       baseConfig.points = 3 + Math.floor(rand() * 3);
-      baseConfig.gapSize = rand() * 0.15 + 0.15;
+      baseConfig.gapSize = rand() * 0.1 + 0.2;
     }
 
     const facePath = generateBlobPath(baseConfig);
