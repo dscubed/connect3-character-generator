@@ -1,11 +1,14 @@
-import React from "react";
-
-export const BlobBackground: React.FC<{
+export function BlobBackground({
+  size = 120,
+  path,
+  fill = "#D7F5FF",
+  viewBoxScale = 1.5,
+}: {
   size?: number;
   path: string;
   fill?: string;
   viewBoxScale?: number;
-}> = ({ size = 120, path, fill = "#D7F5FF", viewBoxScale = 1.5 }) => {
+}) {
   const translate = size * (viewBoxScale - 1) / 2;
 
   return (

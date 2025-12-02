@@ -1,11 +1,14 @@
-import React from "react";
-
-export const BlobFace: React.FC<{
+export function BlobFace({
+  size = 120,
+  path,
+  strokeWidth = 8,
+  viewBoxScale = 1.5,
+}: {
   size?: number;
   path: string;
   strokeWidth?: number;
   viewBoxScale?: number;
-}> = ({ size = 120, path, strokeWidth = 8, viewBoxScale = 1.5 }) => {
+}) {
   const translate = size * (viewBoxScale - 1) / 2;
 
   return (
