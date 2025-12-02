@@ -352,8 +352,8 @@ export function BlobCharacter({
       backgroundPath = generateBlobBackgroundPath(
         { ...baseConfig, gap: false },
         {
-          expansion: 0.12,
-          wobble: 0.03,
+          expansion: 0.15,
+          wobble: 0.1,
         }
       );
     }
