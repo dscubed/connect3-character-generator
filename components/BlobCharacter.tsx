@@ -236,6 +236,10 @@ export interface BlobCharacterProps {
   width?: number;
   height?: number;
 
+  // Position within a larger SVG
+  x?: number;
+  y?: number;
+
   // Virtual size of the blob canvas
   size?: number;
 
@@ -270,6 +274,8 @@ export interface BlobCharacterProps {
 export function BlobCharacter({
   width = 100,
   height = 100,
+  x = 0,
+  y = 0,
   size = 120,
   seed,
   eyePairs,
@@ -441,6 +447,8 @@ export function BlobCharacter({
 
   return (
     <svg
+      x={x}
+      y={y}
       width={width}
       height={height}
       viewBox={`0 0 ${size * viewBoxScale} ${size * viewBoxScale}`}
